@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LHI — Linux Hardware Intelligence</title>
+<style>
+:root{--bg:#f7f7f8;--card:#ffffff;--line:#e8e8ec;--text:#111114;--mut:#6b6f7a;--acc:#4f46e5;--ok:#0a9d58;--warn:#d97706;--bad:#dc2626;--radius:18px}
+*{box-sizing:border-box}html{-webkit-font-smoothing:antialiased}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+a{color:var(--acc);text-decoration:none}
+header{position:sticky;top:0;z-index:5;background:rgba(247,247,248,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.hwrap{max-width:1180px;margin:0 auto;padding:.9rem 1.4rem;display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.brand{display:flex;align-items:center;gap:.7rem}.mark{width:34px;height:34px;border-radius:10px;background:#111114;color:#fff;display:grid;place-items:center;font-weight:700;font-size:.8rem;letter-spacing:.02em}
+.brand h1{margin:0;font-size:1.05rem;font-weight:650;letter-spacing:-.01em}.brand .sub{color:var(--mut);font-size:.78rem}
+.live{display:flex;align-items:center;gap:.5rem;font-size:.8rem;color:var(--mut);border:1px solid var(--line);background:var(--card);padding:.38rem .8rem;border-radius:999px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 rgba(10,157,88,.5);animation:pulse 1.8s infinite}
+.dot.stale{background:var(--warn);animation:none}
+@keyframes pulse{70%{box-shadow:0 0 0 7px rgba(10,157,88,0)}100%{box-shadow:0 0 0 0 rgba(10,157,88,0)}}
+main{max-width:1180px;margin:0 auto;padding:1.4rem;display:grid;gap:1rem}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem}@media(min-width:700px){.stats{grid-template-columns:repeat(3,1fr)}}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1.1rem 1.2rem}
+.stat .k{font-size:.75rem;color:var(--mut);letter-spacing:.06em;text-transform:uppercase}
+.stat .v{font-size:1.45rem;font-weight:680;letter-spacing:-.02em;margin-top:.25rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stat .s{font-size:.8rem;color:var(--mut);margin-top:.15rem}
+.bar{height:6px;background:#eeeef1;border-radius:99px;overflow:hidden;margin-top:.6rem}
+.bar>div{height:100%;border-radius:99px;background:var(--acc);transition:width .6s ease}
+.grid{display:grid;gap:1rem}@media(min-width:900px){.grid{grid-template-columns:1fr 1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1.25rem 1.35rem}
+.card h2{margin:0 0 .9rem;font-size:.82rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+table{border-collapse:collapse;width:100%}
+td,th{padding:.42rem .2rem;border-bottom:1px solid #f0f0f3;text-align:left;font-size:.9rem;vertical-align:top}
+tr:last-child td,tr:last-child th{border-bottom:0}
+th{color:var(--mut);font-weight:500;width:38%}
+.mut{color:var(--mut)}.small{font-size:.82rem}
+.badge{display:inline-block;font-size:.75rem;font-weight:600;padding:.15rem .6rem;border-radius:999px}
+.badge.ok{background:#e6f6ee;color:var(--ok)}.badge.warn{background:#fdf1e0;color:var(--warn)}.badge.bad{background:#fdecec;color:var(--bad)}.badge.mut{background:#f0f0f3;color:var(--mut)}
+.btn{appearance:none;border:1px solid #111114;background:#111114;color:#fff;border-radius:999px;padding:.55rem 1.15rem;font-size:.87rem;font-weight:600;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--text);border-color:var(--line)}
+.btn:active{transform:scale(.98)}
+pre{margin:0;white-space:pre-wrap;word-break:break-word;font-size:.76rem;line-height:1.5;max-height:320px;overflow:auto;color:#3c3f47;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.empty{padding:2rem;text-align:center;color:var(--mut)}
+footer{max-width:1180px;margin:0 auto;padding:0 1.4rem 2rem;color:var(--mut);font-size:.78rem;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.list{display:grid;gap:.45rem;font-size:.9rem}
+.list .row{display:flex;justify-content:space-between;gap:1rem;border-bottom:1px solid #f0f0f3;padding-bottom:.4rem}
+.list .row:last-child{border-bottom:0;padding-bottom:0}
+</style></head><body>
+<header><div class="hwrap">
+<div class="brand"><div class="mark">LHI</div><div><h1>Linux Hardware Intelligence</h1><div class="sub">Hardware inventory &amp; health, live from Rex</div></div></div>
+<div class="live"><span class="dot" id="dot"></span><span id="status">connecting…</span></div>
+</div></header>
+<main>
+<div class="stats">
+<div class="stat"><div class="k">CPU</div><div class="v" id="st-cpu">–</div><div class="s" id="st-cpu-s"></div><div class="bar"><div id="bar-cpu" style="width:0%"></div></div></div>
+<div class="stat"><div class="k">Memory used</div><div class="v" id="st-mem">–</div><div class="s" id="st-mem-s"></div><div class="bar"><div id="bar-mem" style="width:0%"></div></div></div>
+<div class="stat"><div class="k">GPUs</div><div class="v" id="st-gpu">–</div><div class="s" id="st-gpu-s"></div></div>
+<div class="stat"><div class="k">Storage</div><div class="v" id="st-disk">–</div><div class="s" id="st-disk-s"></div></div>
+<div class="stat"><div class="k">Network up</div><div class="v" id="st-net">–</div><div class="s" id="st-net-s"></div></div>
+<div class="stat"><div class="k">Hottest sensor</div><div class="v" id="st-therm">–</div><div class="s" id="st-therm-s"></div></div>
+</div>
+<div class="grid">
+<div class="card"><h2>System</h2><div id="system" class="mut">—</div></div>
+<div class="card"><h2>Change detection</h2><div id="changes" class="mut">—</div></div>
+<div class="card"><h2>CPU</h2><div id="cpu" class="mut">—</div></div>
+<div class="card"><h2>Memory</h2><div id="memory" class="mut">—</div></div>
+<div class="card"><h2>GPUs</h2><div id="gpus" class="mut">—</div></div>
+<div class="card"><h2>Storage + SMART</h2><div id="disks" class="mut">—</div></div>
+<div class="card"><h2>Network</h2><div id="network" class="mut">—</div></div>
+<div class="card"><h2>Thermal</h2><div id="thermal" class="mut">—</div></div>
+<div class="card"><h2>PCI devices <span class="badge mut" id="pci-count">–</span></h2><div id="pci" class="mut">—</div></div>
+<div class="card"><h2>USB devices <span class="badge mut" id="usb-count">–</span></h2><div id="usb" class="mut">—</div></div>
+</div>
+<div class="card"><h2>Reports</h2>
+<button class="btn" onclick="dl()">Download JSON report</button>
+<button class="btn ghost" onclick="showRaw()">View raw JSON</button>
+<span class="mut small" id="repmsg" style="margin-left:.7rem"></span></div>
+<div class="card" id="rawcard" style="display:none"><h2>Raw JSON report</h2><pre id="raw" class="mut">—</pre></div>
+</main>
+<footer><span>LHI · linux-hardware-intelligence</span><span id="stamp"></span></footer>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmtGB=b=>b==null?'–':(b/1e9).toFixed(b>=1e11?0:1)+' GB';
+const fmtKiB=k=>k==null?'–':(k/1048576).toFixed(1)+' GiB';
+const fmtMHz=m=>m==null?'–':(m>=1000?(m/1000).toFixed(2)+' GHz':Math.round(m)+' MHz');
+const fmtUp=s=>{if(s==null)return '–';const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);return (d?d+'d ':'')+h+'h '+m+'m'};
+function tbl(o){return '<table>'+Object.entries(o||{}).filter(([k,v])=>v!==null&&v!==''&&typeof v!=='object').map(([k,v])=>'<tr><th>'+esc(k)+'</th><td>'+esc(v)+'</td></tr>').join('')+'</table>'}
+function badge(txt,cls){return '<span class="badge '+cls+'">'+esc(txt)+'</span>'}
+let lastData=null;
+function render(r){
+  lastData=r;
+  if(r.error){$('status').textContent='error · '+r.error;$('dot').classList.add('stale');
+    $('system').innerHTML='<div class="empty">'+esc(r.error)+'</div>';return}
+  $('status').textContent='live · '+new Date().toLocaleTimeString();
+  $('dot').classList.remove('stale');
+  $('stamp').textContent='Updated '+new Date().toLocaleTimeString()+(r.system&&r.system.hostname?' · '+r.system.hostname:'');
+  const cpu=r.cpu||{},mem=r.memory||{},sys=r.system||{};
+  const gpus=r.gpus||[],disks=r.disks||[],nets=r.network||[],therms=r.thermals||[];
+  const pci=r.pci||[],usb=r.usb||[];
+  // stat cards
+  $('st-cpu').textContent=cpu.logical_processors?cpu.logical_processors+' cores':'–';
+  $('st-cpu-s').textContent=[cpu.model?cpu.model.split(' w/')[0]:null,cpu.current_mhz?('now '+fmtMHz(cpu.current_mhz)):null].filter(Boolean).join(' · ');
+  $('bar-cpu').style.width=cpu.max_mhz&&cpu.current_mhz?Math.min(100,cpu.current_mhz/cpu.max_mhz*100)+'%':'0%';
+  const memUsed=mem.total_kb&&mem.available_kb!=null?Math.round((1-mem.available_kb/mem.total_kb)*100):null;
+  $('st-mem').textContent=memUsed!=null?memUsed+'%':'–';
+  $('st-mem-s').textContent=mem.total_kb?fmtKiB(mem.total_kb-(mem.available_kb||0))+' used of '+fmtKiB(mem.total_kb):'';
+  $('bar-mem').style.width=(memUsed||0)+'%';
+  $('st-gpu').textContent=gpus.length?gpus.length:'–';
+  $('st-gpu-s').textContent=gpus.map(g=>g.name).join(' · ')||'No GPU detected';
+  $('st-disk').textContent=disks.length?disks.length+' disk'+(disks.length>1?'s':''):'–';
+  $('st-disk-s').textContent=disks.map(d=>d.name+' '+fmtGB(d.size_bytes)).join(' · ');
+  const up=nets.filter(n=>n.state==='up');
+  $('st-net').textContent=up.length+' / '+nets.length;
+  $('st-net-s').textContent=up.map(n=>n.name).join(', ')||'No interface up';
+  const hot=therms.length?therms.reduce((a,b)=>b.celsius>a.celsius?b:a):null;
+  $('st-therm').textContent=hot?hot.celsius.toFixed(0)+'°C':'–';
+  $('st-therm-s').textContent=hot?hot.name:'No sensors';
+  // detail cards
+  $('system').innerHTML=tbl({hostname:sys.hostname,distro:sys.distro,kernel:sys.kernel,arch:sys.arch,uptime:fmtUp(sys.uptime_seconds)});
+  const ch=r.changes||{};
+  const chCls=ch.status==='ok'?'ok':ch.status==='changed'?'bad':ch.status==='no-baseline'?'warn':'mut';
+  const chLabel={ok:'No changes',changed:'Changed', 'no-baseline':'No baseline',error:'Error',unknown:'Unknown'}[ch.status]||ch.status||'—';
+  $('changes').innerHTML='<div class="list"><div class="row"><span>Status</span><span>'+badge(chLabel,chCls)+'</span></div>'
+    +'<div class="row"><span>Baseline</span><span>'+(ch.baseline_exists?'saved':'not saved')+'</span></div></div>'
+    +'<p class="small mut">'+esc(ch.summary||'')+'</p>'
+    +(ch.details?'<pre>'+esc(ch.details)+'</pre>':'');
+  $('cpu').innerHTML=tbl({model:cpu.model,vendor:cpu.vendor,physical_cores:cpu.physical_cores,logical_processors:cpu.logical_processors,current:fmtMHz(cpu.current_mhz),max:fmtMHz(cpu.max_mhz)});
+  $('memory').innerHTML=tbl({total:fmtKiB(mem.total_kb),available:fmtKiB(mem.available_kb),free:fmtKiB(mem.free_kb),swap_total:fmtKiB(mem.swap_total_kb),swap_free:fmtKiB(mem.swap_free_kb)});
+  $('gpus').innerHTML=gpus.length?'<div class="list">'+gpus.map(g=>'<div class="row"><span>'+esc(g.name||'GPU')+'</span><span class="mut">'+esc([g.vendor,g.driver].filter(Boolean).join(' · '))+'</span></div>').join('')+'</div>':'<div class="empty">No GPU detected.</div>';
+  $('disks').innerHTML=disks.length?'<div class="list">'+disks.map(d=>'<div class="row"><span>'+esc(d.name||'disk')+' · '+esc(d.model||'')+'</span><span>'+badge(d.smart||'unknown',d.smart==='ok'||d.smart==='passed'?'ok':d.smart==='unknown'?'mut':'warn')+' '+esc(fmtGB(d.size_bytes))+' '+esc(d.type||'')+'</span></div>').join('')+'</div>':'<div class="empty">No disks reported.</div>';
+  $('network').innerHTML=nets.length?'<div class="list">'+nets.map(n=>'<div class="row"><span>'+esc(n.name)+(n.wireless?' 📶':'')+' <span class="mut">'+esc(n.mac||'')+'</span></span><span>'+badge(n.state||'unknown',n.state==='up'?'ok':n.state==='down'?'mut':'warn')+' '+esc(n.driver||'')+(n.speed_mbps>0?' · '+n.speed_mbps+' Mbps':'')+'</span></div>').join('')+'</div>':'<div class="empty">No interfaces reported.</div>';
+  $('thermal').innerHTML=therms.length?'<div class="list">'+therms.map(t=>'<div class="row"><span>'+esc(t.name)+'</span><span><b>'+(t.celsius!=null?t.celsius.toFixed(1)+'°C':'–')+'</b></span></div>').join('')+'</div>':'<div class="empty">No thermal sensors reported.</div>';
+  $('pci-count').textContent=pci.length+' devices';
+  $('pci').innerHTML=pci.length?'<div class="list">'+pci.slice(0,12).map(p=>'<div class="row"><span>'+esc(p.device||p.device_id||'?')+'</span><span class="mut">'+esc(p.vendor||'')+' · '+esc(p.address||'')+'</span></div>').join('')+'</div>'+(pci.length>12?'<p class="small mut">+ '+(pci.length-12)+' more — see JSON report.</p>':''):'<div class="empty">No PCI devices reported.</div>';
+  $('usb-count').textContent=usb.length+' devices';
+  $('usb').innerHTML=usb.length?'<div class="list">'+usb.slice(0,12).map(u=>'<div class="row"><span>'+esc(u.product||'device')+'</span><span class="mut">'+esc(u.manufacturer||'')+' · '+esc(u.bus||'')+'</span></div>').join('')+'</div>'+(usb.length>12?'<p class="small mut">+ '+(usb.length-12)+' more — see JSON report.</p>':''):'<div class="empty">No USB devices reported.</div>';
+  $('raw').textContent=JSON.stringify(r,null,2);
+}
+async function fetchReport(){
+  try{const res=await fetch('/api/report');if(!res.ok)throw new Error('HTTP '+res.status);render(await res.json())}
+  catch(e){$('status').textContent='reconnecting…';$('dot').classList.add('stale')}
+}
+let es=null;
+function connect(){
+  try{
+    es=new EventSource('/api/stream');
+    es.onmessage=e=>{try{render(JSON.parse(e.data))}catch(_){}};
+    es.onerror=()=>{if(es)es.close();es=null;setTimeout(connect,5000)};
+  }catch(_){setTimeout(connect,5000)}
+}
+async function dl(){
+  $('repmsg').textContent='Generating…';
+  const res=await fetch('/api/report.json');
+  if(!res.ok){$('repmsg').textContent='Report unavailable.';return}
+  const b=await res.blob();const a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download='lhi-report.json';a.click();
+  $('repmsg').textContent='Downloaded.';
+}
+function showRaw(){
+  $('rawcard').style.display=$('rawcard').style.display==='none'?'block':'none';
+  if(lastData)$('raw').textContent=JSON.stringify(lastData,null,2);
+}
+connect();fetchReport();setInterval(()=>{if(!es)fetchReport()},5000);
+</script></body></html>

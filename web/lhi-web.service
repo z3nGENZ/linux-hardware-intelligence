@@ -1,0 +1,15 @@
+[Unit]
+Description=LHI web dashboard (linux-hardware-intelligence, port 8081)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/muse-home/z3n/linux-hardware-intelligence/web/server.py
+WorkingDirectory=%h/muse-home/z3n/linux-hardware-intelligence
+Environment=LHI_WEB_PASS_FILE=%h/.deploy-secrets/lhi-web.pass
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
