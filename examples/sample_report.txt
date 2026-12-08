@@ -1,0 +1,32 @@
+LINUX Hardware Intelligence — hardware inventory & health report
+==================================================================
+System
+  Hostname : rex
+  Distro   : Debian GNU/Linux 13 (trixie)
+  Kernel   : 6.12.118+deb13-amd64 (x86_64)
+  Uptime   : 3421 s
+CPU
+  Model    : AMD Ryzen 7 7445HS w/ Radeon 740M Graphics
+  Vendor   : AuthenticAMD
+  Cores    : 6 physical / 12 logical
+  Max freq : 4751 MHz
+  Cur freq : 2671 MHz
+Memory
+  RAM      : 15623668 kB total, 10195724 kB available (34.7% used)
+  Swap     : 16010236 kB total, 16010236 kB free
+GPU (2)
+  GA107M [GeForce RTX 3050 Mobile] — nvidia (driver: nvidia)
+  Phoenix4 — amd (driver: amdgpu)
+Storage (1)
+  /dev/nvme0n1 — WD PC SN5000S SDEQNSJ-512G-1002, NVMe, 476.9 GiB, SMART: unknown
+Network (7)
+  tailscale0 — , unknown, driver: unknown
+  wlp3s0 — 50:bb:b5:b7:fd:20, up (wireless), driver: rtw89_8852be
+  lo — 00:00:00:00:00:00, unknown, driver: unknown
+  waydroid0 — 00:16:3e:00:00:01, up, driver: unknown
+  enp2s0 — bc:fc:e7:8f:db:bc, down, driver: r8169
+  lxcbr0 — 10:66:6a:00:00:00, down, driver: unknown
+  veth31ICZl — fe:ae:da:c6:c1:bb, up, driver: unknown
+Thermals (1)
+  thermal_zone0 (acpitz) — 50.0 °C
+PCI devices: 40, USB devices: 10
