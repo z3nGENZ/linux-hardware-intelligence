@@ -56,6 +56,8 @@ LHI_TIMEOUT_SECONDS = 15
 
 
 def load_password():
+    if os.environ.get("LHI_WEB_NO_AUTH") == "1":
+        return None
     try:
         with open(PASS_FILE, "r", encoding="utf-8") as fh:
             password = fh.read().strip().splitlines()[0].strip()
@@ -76,9 +78,9 @@ def load_password():
 PASSWORD = load_password()
 # Constant-time comparison target, precomputed.
 _EXPECTED = (
-    USERNAME + ":" + PASSWORD
-).encode("utf-8")
-_EXPECTED_HASH = hashlib.sha256(_EXPECTED).digest()
+    (USERNAME + ":" + PASSWORD).encode("utf-8") if PASSWORD else None
+)
+_EXPECTED_HASH = hashlib.sha256(_EXPECTED).digest() if _EXPECTED else None
 
 
 def find_lhi():
@@ -225,6 +227,8 @@ class Handler(BaseHTTPRequestHandler):
 
     # -- auth -----------------------------------------------------------
     def _authed(self):
+        if _EXPECTED_HASH is None:
+            return True
         header = self.headers.get("Authorization") or ""
         if not header.startswith("Basic "):
             return False

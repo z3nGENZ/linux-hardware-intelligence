@@ -8,6 +8,7 @@ Type=simple
 ExecStart=/usr/bin/python3 %h/muse-home/z3n/linux-hardware-intelligence/web/server.py
 WorkingDirectory=%h/muse-home/z3n/linux-hardware-intelligence
 Environment=LHI_WEB_PASS_FILE=%h/.deploy-secrets/lhi-web.pass
+Environment=LHI_WEB_NO_AUTH=1
 Restart=on-failure
 RestartSec=5
 
